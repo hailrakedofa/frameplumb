@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Frameplumb — Gallery Wall Planner &amp; Nail Coordinates</title>
+<style>
+:root{--paper:#f6f1e7;--base:#eae2d4;--ink:#262d2a;--quiet:#535c52;--line:#a8a99b;--olive:#3c503e;--chalk:#f7f2e9;--orange:#9d432f;--board:#eee6d7;--white:#fffbf4;--serif:Georgia,'Times New Roman',serif;--sans:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;--mono:ui-monospace,'Cascadia Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 var(--sans)}
+[hidden]{display:none!important}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;top:-60px;left:10px;padding:12px;z-index:99;background:var(--white);color:var(--ink)}
+.skip:focus{top:8px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.61}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #9a421e;outline-offset:3px}
+.mast{background:#283830;color:var(--chalk);border-bottom:1px solid #15281e}
+.mast-inner,main,footer{width:min(100% - 72px,1296px);margin:auto}
+.mast-inner{min-height:67px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-weight:bold;font-size:27px;letter-spacing:-.06em;white-space:nowrap}
+.brand svg{color:#e7a473;flex:none}
+.mast-label,.head-link{font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:#eee7d3}
+.mast-label b{font-family:var(--mono)}
+.mast-label span{margin:0 5px}
+.head-link{padding:10px 0;text-decoration:none;border-bottom:1px solid #8fa394}
+.head-link span{color:#e7a473;margin-left:4px}
+.intro,.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,338px);gap:28px}
+.intro{padding:36px 0 26px;align-items:end}
+.eyebrow,.unit-label{font-size:11px;font-weight:780;letter-spacing:.14em;color:#4c584c}
+.eyebrow i{display:inline-block;width:8px;height:8px;margin-right:7px;background:#af5d44;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);vertical-align:1px}
+h1,h2,p{margin:0}
+h1,h2{font-family:var(--serif);font-weight:400}
+h1{font-size:clamp(45px,6.4vw,92px);letter-spacing:-.072em;line-height:.89;margin:14px 0 14px}
+h1 em{font-weight:400;color:#455a45}
+.intro p{font-size:clamp(14px,2vw,17px);color:#50594e}
+.intro-side{display:grid;justify-items:end;gap:7px}
+.segment{padding:3px;display:inline-flex;background:#ddd9cb;border:1px solid #a9aa9c;border-radius:6px;gap:2px;justify-content:center;white-space:nowrap}
+.segment button{border:1px solid transparent;background:none;padding:6px 11px;min-height:32px;border-radius:4px;font-size:12px;font-weight:680;color:#344034}
+.segment button[aria-pressed=true]{background:#fffdf5;border-color:#b5b3a5;box-shadow:0 1px 2px #352f2522;color:#26352b}
+.segment button:hover:not([aria-pressed=true]){background:#f5f1e6}
+.file-actions,.link-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.file-actions button{border:1px solid #969b8d;background:var(--white);padding:7px 11px;border-radius:4px;font-size:13px}
+.file-actions button:hover{background:#ececdf}
+.link-actions button,.frame-actions button{background:none;border:0;padding:4px 3px;color:#415844;text-decoration:underline;text-underline-offset:3px;font-size:12px}
+.link-actions button:hover,.frame-actions button:hover{color:#823a29}
+.board,.control,.marks{border:1px solid #969c8c;background:var(--white);box-shadow:0 10px 25px #4238280b;border-radius:10px}
+.board{align-self:start;min-width:0;overflow:hidden}
+.board-top,.marks-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 20px}
+h2{line-height:1.03;letter-spacing:-.045em;font-size:32px}
+.board-top h2,.control h2,.marks h2{margin-top:4px}
+.canvas-wrap{background:var(--board);padding:9px 14px;display:grid;place-items:center;border-block:1px solid #b7b5a5;contain:layout paint}
+#scene{display:block;width:100%;height:auto;max-height:min(64vh,590px);touch-action:pan-y;overflow:hidden}
+#scene[data-drag]{touch-action:none}
+.frame-hit{cursor:grab;touch-action:none}
+.frame-hit:active{cursor:grabbing}
+.board-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:9px 20px;font-size:12px;color:#475548}
+.mono{font-family:var(--mono)}
+.control{padding:17px;min-width:0}
+.wall-control{padding-bottom:13px;border-bottom:1px solid #c6c7b9;margin-bottom:13px}
+.frame-head{display:flex;justify-content:space-between;gap:12px;align-items:end}
+.frame-head h2 span{font-family:var(--mono);font-size:11px;vertical-align:3px;letter-spacing:normal;color:#535e53}
+.small-primary{border:1px solid #314738;border-radius:5px;background:#3d5744;color:#fff7e8;padding:8px 11px;font-size:12px;font-weight:700;min-height:36px;white-space:nowrap}
+.small-primary:hover:not(:disabled){background:#273f2f}
+.fields{display:grid;gap:8px;margin-top:9px}
+.grid-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.fields label{color:#465247;font-size:12px;font-weight:650;min-width:0}
+.measure-unit{font-family:var(--mono);font-size:10px;font-weight:500}
+.fields input,.fields select{border:1px solid #aeb0a0;background:#fffdf8;border-radius:4px;width:100%;min-width:0;min-height:33px;padding:5px 7px;margin-top:3px;font-size:14px;color:#24362a}
+.fields input[type=number]{font-family:var(--mono)}
+.frame-list{display:flex;gap:6px;flex-wrap:wrap;max-height:144px;overflow:auto;padding:3px;margin:8px -3px 0}
+.frame-list button{display:flex;align-items:center;gap:5px;min-height:32px;max-width:100%;padding:4px 6px;border:1px solid #bcbaaa;border-radius:4px;background:#f8f5ec;color:#344136;font-size:11px;text-align:left}
+.frame-list button[aria-pressed=true]{border-color:#47654d;background:#deeadb}
+.frame-list button .frame-number{width:16px;height:16px;flex:none;display:grid;place-items:center;border-radius:100%;background:#425c48;color:#fff;font-size:10px}
+.frame-list button .frame-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frame-list button[data-bad] .frame-number{background:#923e2c}
+.edit-row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 0;font-size:12px;color:#465247}
+.nudge{display:flex;gap:4px}
+.nudge button{padding:1px 6px;min-width:31px;min-height:27px;line-height:1;border:1px solid #aaad9f;border-radius:3px;background:#f8f5ec;font-size:16px}
+.nudge button:hover{background:#e5ebdd}
+details{border-top:1px solid #c9cabb;padding:6px 0 2px}
+summary{cursor:pointer;padding:4px 0;color:#394b3e;font-size:13px;font-weight:750}
+summary span{color:#535e53;font-size:11px;font-family:var(--mono);font-weight:400;margin-left:4px}
+details p,#empty{font-size:12px;color:#535e53}
+.frame-actions{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px;margin-top:5px}
+#remove{color:#903e2d}
+.marks{margin:22px 0 26px;overflow:hidden}
+.marks-head p{font-size:13px;color:#4f594e;margin-top:6px}
+#warning{padding:0 20px 11px;font-size:12px;color:#3f5643;font-weight:650}
+#warning[data-bad]{color:#8d3727}
+#warning ul{margin:3px 0 0;padding-inline-start:18px;font-weight:500}
+.table-wrap{overflow:auto}
+table{border-collapse:collapse;text-align:left;width:100%;table-layout:fixed}
+th,td{padding:9px 14px;border-top:1px solid #cfccbe;overflow-wrap:anywhere}
+th:first-child,td:first-child{padding-left:20px;width:14%}
+th:nth-child(2){width:38%}
+th{background:#eae8db;color:#3e5142;font-size:11px;text-transform:uppercase;letter-spacing:.085em}
+td{font-size:14px}
+td:first-child,td:nth-child(n+3){font-family:var(--mono)}
+td:first-child{color:#536355;font-size:12px;font-weight:700}
+tr[data-bad]{background:#f9ede3}
+.mark-id{display:inline-block;background:#3b5645;color:#fffaf1;padding:1px 6px;border-radius:20px}
+tr[data-bad] .mark-id{background:#983f2e}
+.how{border-top:1px solid #a4a99a;display:grid;grid-template-columns:1fr 2fr;gap:27px;padding:17px 0 24px;scroll-margin-top:12px}
+.how h2{font-style:italic;margin-top:6px}
+.how ol{margin:0;padding-left:24px;font-size:13px;color:#48554a}
+.how li+li{margin-top:5px}
+footer{display:flex;justify-content:space-between;gap:12px;padding:16px 0 23px;border-top:1px solid #a4a99a;color:#4d5c50;font-size:11px}
+footer span:first-child{letter-spacing:.18em;font-weight:760}
+@media(max-width:940px){.mast-inner,main,footer{width:calc(100% - 36px)}.intro,.workspace{gap:16px;grid-template-columns:minmax(0,1fr) minmax(260px,300px)}.board-top,.marks-head{padding:14px}.board-foot{padding-inline:14px}.control{padding:13px}}
+@media(max-width:705px){.mast-inner,main,footer{width:calc(100% - 28px)}.mast-inner{min-height:56px}.mast-label{display:none}.intro,.workspace{grid-template-columns:minmax(0,1fr);gap:12px}.intro{padding:22px 0 15px}.intro-side{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:7px}.unit-label{font-size:10px}.file-actions{justify-content:flex-start}.link-actions{margin-left:0}.canvas-wrap{padding:2px 9px}.how{grid-template-columns:1fr;gap:10px}.board-top h2,.control h2,.marks h2{font-size:27px}#scene{max-height:490px}}
+@media(max-width:365px){.mast-inner,main,footer{width:calc(100% - 22px)}.brand{font-size:24px}.head-link{font-size:10px}.board-top,.marks-head{padding:11px}.segment button{padding-inline:7px}.board-foot span:first-child{max-width:57%}.marks-head{align-items:start}.marks-head .small-primary{white-space:normal;max-width:104px}th,td{padding-inline:7px}th:first-child,td:first-child{padding-left:9px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+@media print{.mast,.intro,.control,.board,.how,footer,#export,.marks .eyebrow{display:none!important}main{width:100%}.workspace{display:none}.marks{border:0;box-shadow:none}.marks-head{padding-left:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#workbench">Skip to planner</a>
+<header class="mast">
+  <div class="mast-inner"><div class="brand"><svg width="27" height="30" viewBox="0 0 27 30" aria-hidden="true"><path d="M13.5 0v24M2 12h23M6 6h15v14H6zM11 23l2.5 7 2.5-7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Frameplumb</div><span class="mast-label">Layout set <b>01</b> <span>·</span> Offline workshop</span><a class="head-link" href="#how">How to measure <span aria-hidden="true">↘︎</span></a></div>
+</header>
+<main id="workbench">
+  <section class="intro" aria-labelledby="title"><div class="intro-copy"><div class="eyebrow"><i></i> THE WALL-HANGING WORKBENCH</div><h1 id="title">The right spot.<br><em>The first time.</em></h1><p>Arrange your frames, flip to the hanging plan, and take exact marks to the wall.</p></div><div class="intro-side"><span class="unit-label" id="unit-label">MEASUREMENT</span><div class="segment" role="group" aria-labelledby="unit-label"><button id="mm" type="button" aria-pressed="true">mm</button><button id="in" type="button" aria-pressed="false">in</button></div><div class="file-actions"><button id="open" type="button">Open plan</button><button id="save" type="button">Save plan <span aria-hidden="true">↗︎</span></button></div><input id="file" type="file" accept=".json,application/json" hidden><div class="link-actions"><button id="blank" type="button">Blank plan</button><button id="demo" type="button">Load example</button></div></div></section>
+  <div id="notice" role="status" class="visually-hidden"></div>
+  <div id="showcase">
+  <div class="workspace">
+    <section class="board" aria-label="Layout preview">
+      <div class="board-top"><div><span class="eyebrow"><i></i> 01 / ELEVATION</span><h2>Wall study</h2></div><div class="segment view-switch" role="group" aria-label="Preview mode"><button id="gallery" type="button" aria-pressed="true">Gallery</button><button id="blueprint" type="button" aria-pressed="false">Hanging marks</button></div></div>
+      <div class="canvas-wrap"><svg id="scene" aria-label="Wall elevation preview" role="img"></svg></div>
+      <div class="board-foot"><span id="board-note">Drag a frame or use the position controls.</span><span id="wall-size" class="mono"></span></div>
+    </section>
+    <aside class="control" aria-label="Plan controls">
+      <section class="wall-control"><div class="eyebrow"><i></i> 02 / MEASURE</div><h2>Wall size</h2><div class="fields grid-two"><label>Width <span class="measure-unit">mm</span><input id="wallWidth" type="number" inputmode="decimal" step="any"></label><label>Height <span class="measure-unit">mm</span><input id="wallHeight" type="number" inputmode="decimal" step="any"></label></div></section>
+      <section class="frame-control"><div class="frame-head"><div><div class="eyebrow"><i></i> 03 / ARRANGE</div><h2>Frames <span id="frame-count"></span></h2></div><button id="add" type="button" class="small-primary">+ Add frame</button></div><div id="frame-list" class="frame-list" role="group" aria-label="Select a frame"></div>
+        <div id="editor">
+          <div class="fields one"><label>Frame name<input id="name" maxlength="48" type="text"></label></div>
+          <div class="fields grid-two"><label>Width <span class="measure-unit"></span><input id="width" type="number" inputmode="decimal" step="any"></label><label>Height <span class="measure-unit"></span><input id="height" type="number" inputmode="decimal" step="any"></label><label>From left <span class="measure-unit"></span><input id="x" type="number" inputmode="decimal" step="any"></label><label>From top <span class="measure-unit"></span><input id="y" type="number" inputmode="decimal" step="any"></label></div>
+          <div class="edit-row"><span id="nudge-label">Nudge <span id="nudge-unit"></span></span><div class="nudge" role="group" aria-labelledby="nudge-label"><button type="button" data-move="-1,0" aria-label="Move frame left">←</button><button type="button" data-move="0,-1" aria-label="Move frame up">↑</button><button type="button" data-move="0,1" aria-label="Move frame down">↓</button><button type="button" data-move="1,0" aria-label="Move frame right">→</button></div></div>
+          <details id="pin-details"><summary>Hanging point offsets <span id="pin-count"></span></summary><p>Measure each point from the frame’s own left and top edges. For a wire, measure with it pulled taut in the hanging position.</p><div class="fields one"><label>Points<select id="pin-mode"><option value="1">One point</option><option value="2">Two points</option></select></label></div><div class="fields grid-two"><label>Point A: left <span class="measure-unit"></span><input id="ax" type="number" inputmode="decimal" step="any"></label><label>Point A: down <span class="measure-unit"></span><input id="ay" type="number" inputmode="decimal" step="any"></label><label class="pin-b">Point B: left <span class="measure-unit"></span><input id="bx" type="number" inputmode="decimal" step="any"></label><label class="pin-b">Point B: down <span class="measure-unit"></span><input id="by" type="number" inputmode="decimal" step="any"></label></div></details>
+          <div class="frame-actions"><button type="button" id="duplicate">Duplicate frame</button><button type="button" id="remove">Remove frame</button></div>
+        </div>
+        <p id="empty" hidden>Add a frame or load the example to get started.</p>
+      </section>
+    </aside>
+  </div>
+  <section class="marks" aria-labelledby="marks-title">
+    <div class="marks-head"><div><div class="eyebrow"><i></i> 04 / TRANSFER</div><h2 id="marks-title">Hanging marks</h2><p>Measure from the wall’s left edge and up from the floor.</p></div><button type="button" id="export" class="small-primary">Download mark list <span aria-hidden="true">↓</span></button></div>
+    <div id="warning" role="status"></div>
+    <div class="table-wrap"><table><caption class="visually-hidden">Calculated hanging points and wall coordinates</caption><thead><tr><th scope="col">Mark</th><th scope="col">Frame</th><th scope="col">From left</th><th scope="col">Above floor</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </section>
+  </div>
+  <section id="how" class="how" aria-labelledby="how-title"><div><div class="eyebrow"><i></i> FIELD NOTES</div><h2 id="how-title">Measure twice.</h2></div><ol><li><strong>Define the wall.</strong> Use the same left edge and finished floor when taking every measurement.</li><li><strong>Measure the back.</strong> Use each frame’s actual hanging points, not its center. With a wire, measure it under tension.</li><li><strong>Mark before drilling.</strong> Tape up paper outlines to check the fit. Check the wall, wiring, and hardware separately; this tool only calculates layout geometry.</li></ol></section>
+</main>
+<footer><span>FRAMEPLUMB</span><span>Private by design. No uploads, accounts or external requests.</span></footer>
+<script>
+/* Frameplumb geometry. All distances use integer tenths of a millimetre. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.Frameplumb = api;
+})(globalThis, function () {
+  'use strict';
+  const ART = ['orbit', 'blue', 'field', 'tile'];
+  const LIMIT = 36;
+  const copy = value => JSON.parse(JSON.stringify(value));
+  function parseLength(value, unit) {
+    const input = String(value).trim();
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(input)) return null;
+    const n = Number(input);
+    const value10 = Math.round(n * (unit === 'in' ? 254 : 10));
+    if (!Number.isFinite(value10) || Math.abs(value10) > 120000) return null;
+    return value10 || 0;
+  }
+  function formatLength(value, unit) {
+    const n = +(value / (unit === 'in' ? 254 : 10)).toFixed(unit === 'in' ? 3 : 1);
+    return String(n || 0);
+  }
+  function demo() {
+    return {version: 1, wall: {width: 36000, height: 24000}, frames: [
+      {id: 1, name: 'Orbit Study', art: 'orbit', x:6900,y:7200,width:6400,height:7400,pins:[{x:3200,y:700}]},
+      {id: 2, name: 'Blue Hour', art: 'blue', x:13600,y:5700,width:7500,height:9200,pins:[{x:1200,y:1050},{x:6300,y:1250}]},
+      {id: 3, name: 'Field Notes', art: 'field', x:21600,y:6500,width:6200,height:5200,pins:[{x:3100,y:650}]},
+      {id: 4, name: 'Terrace', art: 'tile', x:21600,y:12100,width:6200,height:3600,pins:[{x:3100,y:350}]}
+    ]};
+  }
+  function normalize(input) {
+    const int = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max;
+    if (!input || input.version !== 1 || !input.wall || !int(input.wall.width, 1000, 120000) ||
+        !int(input.wall.height, 1000, 120000) || !Array.isArray(input.frames) || input.frames.length > LIMIT)
+      throw new Error('This is not a valid Frameplumb plan.');
+    const ids = new Set();
+    const frames = input.frames.map(f => {
+      if (!f || !int(f.id, 1, 1e9) || ids.has(f.id) || typeof f.name !== 'string' || !f.name.trim() ||
+          f.name.length > 48 || !int(f.x, -120000, 120000) || !int(f.y, -120000, 120000) ||
+          !int(f.width, 100, 120000) || !int(f.height, 100, 120000) || !ART.includes(f.art) ||
+          !Array.isArray(f.pins) || !int(f.pins.length,1,2) ||
+          f.pins.some(p=>!p || !int(p.x,0,120000)||!int(p.y,0,120000)))
+        throw new Error('A frame or its hanging points are invalid.');
+      ids.add(f.id);
+      return {id:f.id,name:f.name.trim(),art:f.art,x:f.x,y:f.y,width:f.width,height:f.height,
+        pins:f.pins.map(p=>({x:p.x,y:p.y}))};
+    });
+    return {version:1,wall:{width:input.wall.width,height:input.wall.height},frames};
+  }
+  function overlaps(a, b) {
+    return a.x < b.x+b.width && a.x+a.width > b.x && a.y < b.y+b.height && a.y+a.height > b.y;
+  }
+  function inspect(plan) {
+    const {wall,frames}=plan;
+    const issues=new Map(), pairs=[];
+    for (const f of frames) {
+      let bad=[];
+      if(f.x<0||f.y<0||f.x+f.width>wall.width||f.y+f.height>wall.height) bad.push('Outside the wall');
+      if(f.pins.some(p=>p.x>f.width||p.y>f.height)) bad.push('Hanging point outside frame');
+      if(f.pins.length===2 && f.pins[0].x===f.pins[1].x && f.pins[0].y===f.pins[1].y) bad.push('Hanging points coincide');
+      issues.set(f.id,bad);
+    }
+    for(let i=0;i<frames.length;i++) for(let j=i+1;j<frames.length;j++) {
+      if(overlaps(frames[i],frames[j])){
+        pairs.push([frames[i].id, frames[j].id]);
+        issues.get(frames[i].id).push('Overlaps '+frames[j].name);
+        issues.get(frames[j].id).push('Overlaps '+frames[i].name);
+      }
+    }
+    const marks=frames.flatMap((f,index)=>f.pins.map((p,i)=>({
+      frame:f.id,name:f.name,label:String(index+1)+(f.pins.length===2?String.fromCharCode(65+i):''),left:f.x+p.x,
+      floor:wall.height-f.y-p.y,top:f.y+p.y,ready:!issues.get(f.id).length
+    })));
+    return {issues,pairs,marks,ready:frames.length>0 && marks.every(m=>m.ready)};
+  }
+  function csv(plan, unit) {
+    const result=inspect(plan);
+    if(!result.ready) throw new Error('Resolve the layout warnings before exporting marks.');
+    const field = value => {
+      let s=String(value);
+      if (/^[\s\u0000-\u001f]*[=+\-@]/.test(s)) s="'"+s;
+      return '"'+s.replace(/"/g,'""')+'"';
+    };
+    const headers=['Mark','Frame','Unit','From left','Above floor','Below wall top'];
+    return [headers.join(','), ...result.marks.map(m=>[m.label,m.name,unit,
+      formatLength(m.left,unit),formatLength(m.floor,unit),formatLength(m.top,unit)].map(field).join(','))].join('\r\n')+'\r\n';
+  }
+  return {ART,LIMIT,copy,parseLength,formatLength,demo,normalize,overlaps,inspect,csv};
+});
+</script>
+<script>
+(() => {
+  'use strict';
+  const C=window.Frameplumb, el=id=>document.getElementById(id), qs=(s)=>[...document.querySelectorAll(s)];
+  const scene=el('scene');
+  let plan=C.demo(), unit='mm', view='gallery', selected=2, dirty=false, drag=null;
+  const N=d=>C.formatLength(d,unit);
+  const esc=s=>String(s).replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
+  const current=()=>plan.frames.find(f=>f.id===selected);
+  const step=()=>unit==='in'?254:100;
+  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+  const assets={
+    orbit:'<rect width="100" height="100" fill="#d8a584"/><path d="M-5 67L31 40 99 13 114 34 47 66 4 100Z" fill="#875340"/><circle cx="57" cy="44" r="23" fill="#eaad70"/><path d="M18 35Q44 12 86 22M14 55Q51 34 92 40M9 83Q47 67 94 62" fill="none" stroke="#f2c1a9" stroke-width="1.2"/><circle cx="27" cy="73" r="9" fill="#672d2a"/>',
+    blue:'<rect width="100" height="100" fill="#527078"/><path d="M0 54Q14 41 28 57T52 50T72 54T100 39V100H0" fill="#28464e"/><path d="M0 70Q22 57 38 73T66 64T100 59V100H0" fill="#a5a69b"/><path d="M0 83Q20 68 37 82T62 81T100 70V100H0" fill="#3e5964"/><circle cx="70" cy="31" r="14" fill="#e4b882"/><path d="M0 88Q30 98 51 90T100 83" stroke="#e4b882" fill="none" stroke-width=".8"/>',
+    field:'<rect width="100" height="100" fill="#c2bb8d"/><path d="M0 62L35 47 69 55 100 39V100H0" fill="#8c9368"/><path d="M2 100Q28 70 84 70L100 58V100" fill="#5f704e"/><path d="M26 100Q39 77 77 76T93 57" stroke="#e1c3a3" stroke-width="3" fill="none"/><path d="M17 34h24m2 4h9m14-10h12" stroke="#5f704e" stroke-width="1.5"/><circle cx="22" cy="45" r="3" fill="#92503d"/>',
+    tile:'<rect width="100" height="100" fill="#d8aa7b"/><rect x="11" y="14" width="37" height="30" fill="#9e5b47"/><rect x="53" y="14" width="36" height="30" fill="#5c7468"/><path d="M11 53h37v32H11zm42 0h36v32H53z" fill="#e6c2a2"/><path d="M12 84L48 55M53 85l36-31" stroke="#6a5647" stroke-width="2"/>'
+  };
+  function tell(message){ el('notice').textContent=message; }
+  function setPress(id,state){el(id).setAttribute('aria-pressed',String(state));}
+  function draw() {
+    const w=plan.wall.width/10,h=plan.wall.height/10, p=Math.max(w,h)*.072, base=Math.min(w,h);
+    const boardW=w+2.3*p, boardH=h+1.37*p, dark=view==='blueprint', sc=Math.min(boardW/700,boardH/380);
+    const font=Math.max(9*sc,base*.018);
+    const a=C.inspect(plan);
+    scene.setAttribute('width',boardW);
+    scene.setAttribute('height',boardH);
+    scene.setAttribute('viewBox',[-1.15*p,-.62*p,boardW,boardH].join(' '));
+    const ink=dark?'#e7e5cb':'#3d4e42';
+    const tick=Math.max(4,base*.022), lw=Math.max(.65,base*.0028), tracking=font*.12;
+    let decor='';
+    if(dark) {
+      const spacing = 10 ** Math.floor(Math.log10(base/7));
+      const grid=spacing*Math.ceil((base/9)/spacing);
+      decor='<g stroke="#567068" stroke-width="'+(lw*.4)+'">';
+      for (let x=grid;x<w;x+=grid) decor+='<path d="M'+x+' 0V'+h+'"/>';
+      for (let y=grid;y<h;y+=grid) decor+='<path d="M0 '+y+'H'+w+'"/>';
+      decor+='</g><path d="M0 '+h/2+'H'+w+'" stroke="#a1a993" stroke-width="'+lw*.6+'" stroke-dasharray="'+(lw*4)+' '+(lw*3)+'"/>';
+    } else {
+      decor='<rect y="'+h*.967+'" width="'+w+'" height="'+h*.033+'" fill="#ddd1bb" stroke="#c7b99e" stroke-width="'+lw*.4+'"/>';
+    }
+    const frameMarkup=plan.frames.map((f,i)=>{
+      const x=f.x/10,y=f.y/10,fw=f.width/10,fh=f.height/10,n=i+1;
+      const active=selected===f.id, bad=a.issues.get(f.id).length;
+      const edge=Math.min(fw,fh)*.018, pad=Math.min(fw,fh)*.09;
+      const stroke=bad?(dark?'#f8a488':'#9c3f2c'):(active?(dark?'#ffe0ad':'#3d6048'):(dark?'#a8b3a4':'#473b2e'));
+      const frame=dark?'<rect width="'+fw+'" height="'+fh+'" fill="'+(active?'#567468':'#425c54')+'" fill-opacity=".34" stroke="'+stroke+'" stroke-width="'+lw+'" />':
+          '<rect x="'+lw+'" y="'+lw*1.8+'" width="'+fw+'" height="'+fh+'" fill="#645b47" opacity=".28"/><rect width="'+fw+'" height="'+fh+'" fill="#553e31" stroke="'+stroke+'" stroke-width="'+(active?lw*1.2:lw*.55)+'"/><rect x="'+edge+'" y="'+edge+'" width="'+(fw-edge*2)+'" height="'+(fh-edge*2)+'" fill="#f3e7ce"/><svg x="'+pad+'" y="'+pad+'" width="'+(fw-pad*2)+'" height="'+(fh-pad*2)+'" viewBox="0 0 100 100" preserveAspectRatio="none">'+assets[f.art]+'</svg>';
+      const labelText=dark?(String(n).padStart(2,'0')+' '+f.name.toUpperCase()):String(n);
+      const badge=Math.min(font*.65,Math.min(fw,fh)*.16);
+      const label=dark?'<text x="'+(fw*.5)+'" y="'+Math.min(fh*.9,Math.max(font*1.55,fh*.78))+'" text-anchor="middle" textLength="'+Math.min(fw*.80,labelText.length*font*.64)+'" lengthAdjust="spacingAndGlyphs" fill="#f8f0d9">'+esc(labelText)+'</text>':
+          '<circle cx="'+(badge*1.30)+'" cy="'+(badge*1.30)+'" r="'+badge+'" fill="'+(bad?'#943e2c':(active?'#3d6048':'#64594a'))+'" stroke="#f7e7cb" stroke-width="'+badge*.12+'"/><text x="'+(badge*1.30)+'" y="'+(badge*1.30+badge*.45)+'" text-anchor="middle" fill="#fff9ec" font-size="'+badge*(n>9?1.04:1.36)+'">'+n+'</text>';
+      return '<g transform="translate('+x+' '+y+')" data-frame="'+f.id+'" class="frame-hit">'+frame+label+'<rect width="'+fw+'" height="'+fh+'" fill="transparent"/></g>';
+    }).join('');
+    let marks='';
+    if(dark) {
+      const m=a.marks.find(m=>m.frame===selected);
+      const guides = m ? '<path d="M'+(m.left/10)+' '+(m.top/10)+'V'+h+'M0 '+(m.top/10)+'H'+(m.left/10)+'" fill="none" stroke="#e5aa74" stroke-width="'+lw*.75+'" stroke-dasharray="'+lw*3+' '+lw*2+'"/>' : '';
+      marks='<g pointer-events="none">'+guides+a.marks.map(m=>{
+        const x=m.left/10,y=m.top/10,r=font*.53, bw=font*(m.label.length*.64+.6);
+        return '<g transform="translate('+x+' '+y+')"><circle r="'+r+'" fill="#20352e" stroke="#ffc784" stroke-width="'+lw*.7+'"/><path d="M'+(-r*.58)+' 0H'+r*.58+'M0 '+(-r*.58)+'V'+r*.58+'" stroke="#ffc784" stroke-width="'+lw*.42+'"/><rect x="'+r*1.45+'" y="'+(-r*1.12)+'" width="'+bw+'" height="'+r*2.13+'" rx="'+r*.28+'" fill="#ffc784"/><text x="'+(r*1.45+bw*.5)+'" y="'+r*.51+'" fill="#26332a" text-anchor="middle" font-size="'+font*.86+'">'+m.label+'</text></g>';
+      }).join('')+'</g>';
+    }
+    const widthLabel=esc(N(plan.wall.width)+' '+unit), heightLabel=esc(N(plan.wall.height)+' '+unit);
+    scene.innerHTML='<defs><clipPath id="wall-clip"><rect width="'+w+'" height="'+h+'"/></clipPath>'+
+      '<pattern id="papergrain" width="'+font*.9+'" height="'+font*.9+'" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="'+lw*.18+'" fill="#7a6d56" opacity=".27"/></pattern></defs>'+
+      '<g font-family="ui-monospace, monospace" font-size="'+font+'">'+
+      '<rect x="'+(-2*lw)+'" y="'+(lw*3)+'" width="'+(w+lw*4)+'" height="'+h+'" rx="'+lw*.5+'" fill="#544c3f" opacity=".14"/>'+
+      '<rect width="'+w+'" height="'+h+'" fill="'+(dark?'#314d43':'#e6dac4')+'"/>'+
+      '<rect width="'+w+'" height="'+h+'" fill="url(#papergrain)"/>'+decor+
+      '<g clip-path="url(#wall-clip)">'+frameMarkup+marks+'</g>'+
+      '<rect width="'+w+'" height="'+h+'" fill="none" stroke="'+ink+'" stroke-width="'+lw*.6+'" pointer-events="none"/>'+
+      '<g stroke="#596556" stroke-width="'+lw*.62+'" fill="none"><path d="M0 '+(-p*.22)+'H'+w+'M0 '+(-p*.22-tick*.38)+'v'+tick*.76+'M'+w+' '+(-p*.22-tick*.38)+'v'+tick*.76+'M'+(-p*.28)+' 0V'+h+'M'+(-p*.28-tick*.38)+' 0h'+tick*.76+'M'+(-p*.28-tick*.38)+' '+h+'h'+tick*.76+'"/></g>'+
+      '<g fill="#425344" text-anchor="middle" letter-spacing="'+tracking+'"><text x="'+(w*.5)+'" y="'+(-p*.26)+'">'+widthLabel+'</text><text transform="translate('+(-p*.43)+' '+h*.5+') rotate(-90)">'+heightLabel+'</text></g>'+
+      '<text x="0" y="'+(h+font*1.52)+'" fill="#4c5b4d" font-size="'+font*.72+'" letter-spacing="'+tracking+'">FLOOR / 0 '+unit.toUpperCase()+'</text><text x="'+w+'" y="'+(h+font*1.52)+'" text-anchor="end" fill="#4c5b4d" font-size="'+font*.72+'" letter-spacing="'+tracking+'">'+(dark?'HANGING PLAN':'WALL ELEVATION')+'</text></g>';
+  }
+  function renderMarks() {
+    const report=C.inspect(plan), warning=el('warning');
+    const problem=report.marks.length && !report.ready;
+    warning.toggleAttribute('data-bad',Boolean(problem));
+    let note='';
+    if(!report.marks.length) note='No marks to calculate yet.';
+    else if(report.ready) note=report.marks.length+' hanging '+(report.marks.length===1?'point':'points')+' · No frame overlaps or wall-edge conflicts';
+    else {
+      const errors=plan.frames.filter(f=>report.issues.get(f.id).length).map(f=>'<li>'+esc(f.name)+': '+report.issues.get(f.id).map(esc).join('; ')+'</li>').join('');
+      note='Resolve the layout warnings before exporting.<ul>'+errors+'</ul>';
+    }
+    if(warning.innerHTML!==note) warning.innerHTML=note;
+    el('export').disabled=!report.ready;
+    el('rows').innerHTML=report.marks.map(m=>'<tr'+(m.ready?'':' data-bad')+'><td><span class="mark-id">'+m.label+'</span></td><td>'+esc(m.name)+'</td><td>'+esc(N(m.left))+' '+unit+'</td><td>'+esc(N(m.floor))+' '+unit+'</td></tr>').join('');
+    el('wall-size').textContent=N(plan.wall.width)+' × '+N(plan.wall.height)+' '+unit;
+    el('board-note').textContent=view==='blueprint'?'Crosshairs locate the measured hanging points.':'Drag a frame or use the position controls.';
+  }
+  function editor() {
+    const f=current(), has=!!f;
+    el('editor').hidden=!has;
+    el('empty').hidden=has;
+    el('wallWidth').value=N(plan.wall.width);
+    el('wallHeight').value=N(plan.wall.height);
+    el('nudge-unit').textContent=N(step())+' '+unit;
+    qs('.measure-unit').forEach(s=>s.textContent=unit);
+    if(!has) return;
+    for(const k of ['width','height','x','y'])el(k).value=N(f[k]);
+    el('name').value=f.name;
+    el('pin-mode').value=f.pins.length;
+    el('pin-count').textContent=f.pins.length===1?'1 point':'2 points';
+    for(const [i,pre] of ['a','b'].entries())for(const k of ['x','y'])el(pre+k).value=f.pins[i]?N(f.pins[i][k]):'';
+    qs('.pin-b').forEach(n=>n.hidden=f.pins.length<2);
+  }
+  function renderList(focusId=null) {
+    const a=C.inspect(plan);
+    el('frame-count').textContent=plan.frames.length?String(plan.frames.length).padStart(2,'0'):'';
+    const limited=plan.frames.length>=C.LIMIT;
+    el('add').disabled=el('duplicate').disabled=limited;
+    el('frame-list').innerHTML=plan.frames.map((f,i)=>'<button type="button" data-id="'+f.id+'" aria-pressed="'+(selected===f.id)+'"'+(a.issues.get(f.id).length?' data-bad':'')+'><span class="frame-number" aria-hidden="true">'+(i+1)+'</span><span class="frame-name">'+esc(f.name)+'</span></button>').join('');
+    if(focusId) el('frame-list').querySelector('[data-id="'+focusId+'"]')?.focus({preventScroll:true});
+  }
+  function full(focusId) { renderList(focusId); editor(); draw(); renderMarks(); }
+  function edit() { dirty=true; full(); }
+  function select(id,focusId) { selected=id; full(focusId); }
+  function updateNumber(id,target,key,min,max) {
+    el(id).addEventListener('change',e=>{
+      const t=target();
+      if(!t)return;
+      const n=C.parseLength(e.currentTarget.value,unit);
+      if(n===null||n<min||n>max){
+        e.currentTarget.value=N(t[key]);
+        tell('Enter a measurement between '+N(min)+' and '+N(max)+' '+unit+'.');
+        return;
+      }
+      if(n!==t[key]){t[key]=n;edit();}
+      else e.currentTarget.value=N(t[key]);
+    });
+  }
+  for(const [id,k] of [['wallWidth','width'],['wallHeight','height']]) updateNumber(id,()=>plan.wall,k,1000,120000);
+  for(const k of ['width','height','x','y']) updateNumber(k,current,k,['x','y'].includes(k)?-120000:100,120000);
+  for(const [i,pre] of ['a','b'].entries()) for(const k of ['x','y']) updateNumber(pre+k,()=>current()?.pins[i],k,0,120000);
+  qs('input[type="number"], #name').forEach(n=>n.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur();}}));
+  el('name').addEventListener('change',e=>{const f=current();if(!f)return;const val=e.currentTarget.value.trim();if(val&&val!==f.name){f.name=val;edit();}else e.currentTarget.value=f.name;});
+  el('pin-mode').addEventListener('change',e=>{
+    const f=current();if(!f)return;
+    if(e.currentTarget.value==='2'&&f.pins.length===1) {
+      const x=Math.round(f.width*.8);
+      f.pins.push({x:x===f.pins[0].x?Math.round(f.width*.2):x,y:f.pins[0].y});
+    } else if(e.currentTarget.value==='1'&&f.pins.length===2) f.pins.splice(1,1);
+    edit();
+  });
+  qs('.nudge button').forEach(b=>b.addEventListener('click',()=>{
+    const f=current();if(!f)return;
+    const [dx,dy]=b.dataset.move.split(',').map(Number);
+    f.x=clamp(f.x+dx*step(),-120000,120000);f.y=clamp(f.y+dy*step(),-120000,120000);
+    edit();tell(f.name+': '+N(f.x)+' '+unit+' from left, '+N(f.y)+' '+unit+' from top.');
+  }));
+  el('frame-list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)select(+b.dataset.id,+b.dataset.id);});
+  function nextId(){let id=1;while(plan.frames.some(f=>f.id===id))id++;return id;}
+  function place(f){
+    const start=[f.x,f.y]; const w=plan.wall.width-f.width,h=plan.wall.height-f.height;
+    if(w<0||h<0){f.x=0;f.y=0;return;}
+    const px=Math.min(w,Math.max(0,Math.round(w*.1))),py=Math.min(h,Math.max(0,Math.round(h*.14)));
+    for(const [x,y] of [start,[px,py],[0,0],[w,0],[0,h],[w,h]]) {
+      f.x=clamp(x,0,w); f.y=clamp(y,0,h);
+      if(!plan.frames.some(q=>C.overlaps(f,q))) return;
+    }
+    const increment=Math.round(Math.max(200,Math.min(f.width,f.height)/3,w/23,h/23));
+    for(let gy=0;gy<=h;gy+=increment) for(let gx=0;gx<=w;gx+=increment) {
+      f.x=gx;f.y=gy;if(!plan.frames.some(q=>C.overlaps(f,q)))return;
+    }
+    f.x=clamp(start[0],0,w); f.y=clamp(start[1],0,h);
+  }
+  function insert(duplicate){
+    if(plan.frames.length>=C.LIMIT)return;
+    const id=nextId(), index=plan.frames.length;
+    let f;
+    if(duplicate){f=C.copy(duplicate);f.id=id;f.name=duplicate.name.slice(0,43)+' copy';f.x+=f.width+300;}
+    else f={id,name:'Frame '+id,art:C.ART[index%C.ART.length],x:1500,y:1500,width:4000,height:5000,pins:[{x:2000,y:500}]};
+    place(f);plan.frames.push(f);selected=id;edit();el('name').focus();el('name').select();tell(f.name+' added.');
+  }
+  el('add').addEventListener('click',()=>insert(null));
+  el('duplicate').addEventListener('click',()=>insert(current()));
+  el('remove').addEventListener('click',()=>{
+    const index=plan.frames.findIndex(f=>f.id===selected);if(index<0)return;
+    const removed=plan.frames.splice(index,1)[0];selected=plan.frames[Math.min(plan.frames.length-1,index)]?.id??null;
+    edit();(el('frame-list').querySelector('[aria-pressed="true"]')||el('add')).focus();tell(removed.name+' removed.');
+  });
+  for(const u of ['mm','in'])el(u).addEventListener('click',()=>{
+    unit=u;for(const k of ['mm','in'])setPress(k,u===k);full();
+  });
+  for(const v of ['gallery','blueprint'])el(v).addEventListener('click',()=>{
+    view=v;for(const k of ['gallery','blueprint'])setPress(k,v===k);draw();renderMarks();
+  });
+  function point(e){
+    const pt=scene.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+    return pt.matrixTransform(scene.getScreenCTM().inverse());
+  }
+  scene.addEventListener('pointerdown',e=>{
+    const id=e.target.closest('[data-frame]')?.dataset.frame;
+    if(!id||!e.isPrimary||e.button!==0)return;
+    const f=plan.frames.find(o=>o.id===+id); if(!f)return;
+    e.preventDefault();scene.setPointerCapture(e.pointerId);
+    const p=point(e);drag={id:e.pointerId,frame:f,px:p.x,py:p.y,x:f.x,y:f.y,changed:false};
+    scene.dataset.drag='';select(f.id);
+  });
+  scene.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const p=point(e), f=drag.frame;
+    const x=clamp(drag.x+Math.round((p.x-drag.px)*10),-120000,120000);
+    const y=clamp(drag.y+Math.round((p.y-drag.py)*10),-120000,120000);
+    if(x===f.x&&y===f.y)return;
+    f.x=x;f.y=y;drag.changed=true;el('x').value=N(x);el('y').value=N(y);draw();
+  });
+  function endDrag(e){
+    if(!drag||drag.id!==e.pointerId)return;
+    const old=drag;drag=null;delete scene.dataset.drag;
+    if(e.type==='pointercancel'){old.frame.x=old.x;old.frame.y=old.y;full();}
+    else if(old.changed){edit();tell(old.frame.name+' moved.');}
+  }
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])scene.addEventListener(type,endDrag);
+  function download(name,mime,value){
+    const url=URL.createObjectURL(new Blob([value],{type:mime}));
+    const link=document.createElement('a');link.href=url;link.download=name;
+    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }
+  el('export').addEventListener('click',()=>{try{download('Frameplumb-marks.csv','text/csv;charset=utf-8','\ufeff'+C.csv(plan,unit));tell('Hanging mark list downloaded.');}catch(err){tell(err.message);}});
+  el('save').addEventListener('click',()=>{download('Frameplumb-plan.json','application/json',JSON.stringify(plan,null,2)+'\n');dirty=false;tell('Plan downloaded.');});
+  function replace(p,msg){plan=p;selected=p.frames.length?p.frames[0].id:null;dirty=false;full();tell(msg);}
+  function allowReplace(){return !dirty||window.confirm('Replace the current plan? Save it first if you want to keep your changes.');}
+  el('open').addEventListener('click',()=>{if(allowReplace())el('file').click();});
+  el('file').addEventListener('change',async e=>{
+    const file=e.currentTarget.files[0];e.currentTarget.value='';if(!file)return;
+    try{if(file.size>250000)throw new Error('Choose a Frameplumb plan under 250 KB.');replace(C.normalize(JSON.parse(await file.text())),'Plan opened.');}
+    catch(err){ const msg=err instanceof SyntaxError?'This file is not valid JSON.':err.message;tell(msg);window.alert(msg);}
+  });
+  el('blank').addEventListener('click',()=>{if(allowReplace())replace({version:1,wall:C.demo().wall,frames:[]},'Blank plan opened.');});
+  el('demo').addEventListener('click',()=>{if(allowReplace())replace(C.demo(),'Example opened.');});
+  full();
+})();
+</script>
+</body>
+</html>

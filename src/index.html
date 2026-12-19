@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Frameplumb — Gallery Wall Planner &amp; Nail Coordinates</title>
+<style>/* APP_STYLE */</style>
+</head>
+<body>
+<a class="skip" href="#workbench">Skip to planner</a>
+<header class="mast">
+  <div class="mast-inner"><div class="brand"><svg width="27" height="30" viewBox="0 0 27 30" aria-hidden="true"><path d="M13.5 0v24M2 12h23M6 6h15v14H6zM11 23l2.5 7 2.5-7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Frameplumb</div><span class="mast-label">Layout set <b>01</b> <span>·</span> Offline workshop</span><a class="head-link" href="#how">How to measure <span aria-hidden="true">↘︎</span></a></div>
+</header>
+<main id="workbench">
+  <section class="intro" aria-labelledby="title"><div class="intro-copy"><div class="eyebrow"><i></i> THE WALL-HANGING WORKBENCH</div><h1 id="title">The right spot.<br><em>The first time.</em></h1><p>Arrange your frames, flip to the hanging plan, and take exact marks to the wall.</p></div><div class="intro-side"><span class="unit-label" id="unit-label">MEASUREMENT</span><div class="segment" role="group" aria-labelledby="unit-label"><button id="mm" type="button" aria-pressed="true">mm</button><button id="in" type="button" aria-pressed="false">in</button></div><div class="file-actions"><button id="open" type="button">Open plan</button><button id="save" type="button">Save plan <span aria-hidden="true">↗︎</span></button></div><input id="file" type="file" accept=".json,application/json" hidden><div class="link-actions"><button id="blank" type="button">Blank plan</button><button id="demo" type="button">Load example</button></div></div></section>
+  <div id="notice" role="status" class="visually-hidden"></div>
+  <div id="showcase">
+  <div class="workspace">
+    <section class="board" aria-label="Layout preview">
+      <div class="board-top"><div><span class="eyebrow"><i></i> 01 / ELEVATION</span><h2>Wall study</h2></div><div class="segment view-switch" role="group" aria-label="Preview mode"><button id="gallery" type="button" aria-pressed="true">Gallery</button><button id="blueprint" type="button" aria-pressed="false">Hanging marks</button></div></div>
+      <div class="canvas-wrap"><svg id="scene" aria-label="Wall elevation preview" role="img"></svg></div>
+      <div class="board-foot"><span id="board-note">Drag a frame or use the position controls.</span><span id="wall-size" class="mono"></span></div>
+    </section>
+    <aside class="control" aria-label="Plan controls">
+      <section class="wall-control"><div class="eyebrow"><i></i> 02 / MEASURE</div><h2>Wall size</h2><div class="fields grid-two"><label>Width <span class="measure-unit">mm</span><input id="wallWidth" type="number" inputmode="decimal" step="any"></label><label>Height <span class="measure-unit">mm</span><input id="wallHeight" type="number" inputmode="decimal" step="any"></label></div></section>
+      <section class="frame-control"><div class="frame-head"><div><div class="eyebrow"><i></i> 03 / ARRANGE</div><h2>Frames <span id="frame-count"></span></h2></div><button id="add" type="button" class="small-primary">+ Add frame</button></div><div id="frame-list" class="frame-list" role="group" aria-label="Select a frame"></div>
+        <div id="editor">
+          <div class="fields one"><label>Frame name<input id="name" maxlength="48" type="text"></label></div>
+          <div class="fields grid-two"><label>Width <span class="measure-unit"></span><input id="width" type="number" inputmode="decimal" step="any"></label><label>Height <span class="measure-unit"></span><input id="height" type="number" inputmode="decimal" step="any"></label><label>From left <span class="measure-unit"></span><input id="x" type="number" inputmode="decimal" step="any"></label><label>From top <span class="measure-unit"></span><input id="y" type="number" inputmode="decimal" step="any"></label></div>
+          <div class="edit-row"><span id="nudge-label">Nudge <span id="nudge-unit"></span></span><div class="nudge" role="group" aria-labelledby="nudge-label"><button type="button" data-move="-1,0" aria-label="Move frame left">←</button><button type="button" data-move="0,-1" aria-label="Move frame up">↑</button><button type="button" data-move="0,1" aria-label="Move frame down">↓</button><button type="button" data-move="1,0" aria-label="Move frame right">→</button></div></div>
+          <details id="pin-details"><summary>Hanging point offsets <span id="pin-count"></span></summary><p>Measure each point from the frame’s own left and top edges. For a wire, measure with it pulled taut in the hanging position.</p><div class="fields one"><label>Points<select id="pin-mode"><option value="1">One point</option><option value="2">Two points</option></select></label></div><div class="fields grid-two"><label>Point A: left <span class="measure-unit"></span><input id="ax" type="number" inputmode="decimal" step="any"></label><label>Point A: down <span class="measure-unit"></span><input id="ay" type="number" inputmode="decimal" step="any"></label><label class="pin-b">Point B: left <span class="measure-unit"></span><input id="bx" type="number" inputmode="decimal" step="any"></label><label class="pin-b">Point B: down <span class="measure-unit"></span><input id="by" type="number" inputmode="decimal" step="any"></label></div></details>
+          <div class="frame-actions"><button type="button" id="duplicate">Duplicate frame</button><button type="button" id="remove">Remove frame</button></div>
+        </div>
+        <p id="empty" hidden>Add a frame or load the example to get started.</p>
+      </section>
+    </aside>
+  </div>
+  <section class="marks" aria-labelledby="marks-title">
+    <div class="marks-head"><div><div class="eyebrow"><i></i> 04 / TRANSFER</div><h2 id="marks-title">Hanging marks</h2><p>Measure from the wall’s left edge and up from the floor.</p></div><button type="button" id="export" class="small-primary">Download mark list <span aria-hidden="true">↓</span></button></div>
+    <div id="warning" role="status"></div>
+    <div class="table-wrap"><table><caption class="visually-hidden">Calculated hanging points and wall coordinates</caption><thead><tr><th scope="col">Mark</th><th scope="col">Frame</th><th scope="col">From left</th><th scope="col">Above floor</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </section>
+  </div>
+  <section id="how" class="how" aria-labelledby="how-title"><div><div class="eyebrow"><i></i> FIELD NOTES</div><h2 id="how-title">Measure twice.</h2></div><ol><li><strong>Define the wall.</strong> Use the same left edge and finished floor when taking every measurement.</li><li><strong>Measure the back.</strong> Use each frame’s actual hanging points, not its center. With a wire, measure it under tension.</li><li><strong>Mark before drilling.</strong> Tape up paper outlines to check the fit. Check the wall, wiring, and hardware separately; this tool only calculates layout geometry.</li></ol></section>
+</main>
+<footer><span>FRAMEPLUMB</span><span>Private by design. No uploads, accounts or external requests.</span></footer>
+<script>/* APP_CORE */</script>
+<script>/* APP_UI */</script>
+</body>
+</html>
