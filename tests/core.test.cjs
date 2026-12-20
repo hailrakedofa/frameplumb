@@ -124,3 +124,94 @@ test('pair comparison matches exhaustive integer occupied-cell geometry on gener
   }
   assert.equal(checks,22500);
 });
+test('the demo reproduces unequal Blue Hour hook heights on two landscape A4 sheets',()=>{
+  const t=C.template(C.demo(),2,'a4');
+  assert.equal(t.state,'ready');
+  assert.deepEqual([t.count,t.w,t.h,t.spanX,t.spanY],[2,2970,2100,5100,200]);
+  assert.deepEqual(t.marks.map(m=>[m.label,m.left,m.floor]),[['2A',14800,17250],['2B',19900,17050]]);
+  assert.equal(t.marks[1].x-t.marks[0].x,5100);
+  assert.equal(t.marks[1].y-t.marks[0].y,200);
+  assert.deepEqual(t.sheets.map(p=>p.marks.map(m=>m.label)),[['2A'],['2B']]);
+  assert.equal(C.template(C.demo(),2,'letter').count,3);
+});
+test('single hook uses one portrait page and keeps the current wall datum',()=>{
+  const t=C.template(C.demo(),1,'letter');
+  assert.deepEqual([t.count,t.w,t.h,t.spanX,t.spanY],[1,2159,2794,0,0]);
+  assert.equal(t.sheets[0].guides.length,0);
+  assert.deepEqual([t.marks[0].left,t.marks[0].floor],[10100,16100]);
+  assert.deepEqual(t.sheets[0].marks[0],{label:'1',x:1079,y:1387});
+});
+test('invalid, unknown or impractically large templates cannot print',()=>{
+  const a=C.demo();
+  assert.throws(()=>C.template(a,2,'A5'),/A4 or US Letter/);
+  assert.throws(()=>C.template(a,2,'__proto__'),/A4 or US Letter/);
+  assert.equal(C.template(a,100,'a4').state,'no-frame');
+  a.frames[1].pins[0].x=8000;
+  assert.equal(C.template(a,2,'letter').state,'warnings');
+  a.frames=[{...a.frames[0],x:0,y:0,width:120000,height:120000,pins:[{x:0,y:0},{x:120000,y:120000}]}];
+  a.wall={width:120000,height:120000};
+  const tooLarge=C.template(a,1,'a4');
+  assert.equal(tooLarge.state,'too-large');
+  assert.ok(tooLarge.count>C.TILE_MAX);
+  assert.ok(!tooLarge.sheets);
+});
+test('label order is preserved when the second mark lies left and above the first',()=>{
+  const p=C.demo(), f=p.frames[1];
+  f.pins.reverse();
+  const t=C.template(p,2,'a4');
+  assert.deepEqual(t.marks.map(m=>[m.label,m.left,m.floor]),[['2A',19900,17050],['2B',14800,17250]]);
+  assert.equal(t.marks[1].x-t.marks[0].x,-5100);
+  assert.equal(t.marks[1].y-t.marks[0].y,-200);
+  assert.ok(t.sheets[0].marks.some(m=>m.label==='2B'));
+  assert.ok(t.sheets[1].marks.some(m=>m.label==='2A'));
+});
+test('1,600 generated plans preserve exact relative crosshairs and matching registration',()=>{
+  let state=73497, wide=0, tall=0, both=0, large=0;
+  const rand=n=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state%n;};
+  function possible(w,h,dx,dy) {
+    // Independent literal paper grid: try every admissible tile shape, not the production formula.
+    const tw=w-200,th=h-580;
+    let least=Infinity;
+    for(let c=1;c<=C.TILE_MAX;c++)for(let r=1;r*c<=C.TILE_MAX;r++){
+      if(tw*c-200*(c-1)>=dx+200 && th*r-200*(r-1)>=dy+200)least=Math.min(least,c*r);
+    }
+    return least;
+  }
+  for(let i=0;i<1600;i++){
+    const source={version:1,wall:{width:120000,height:120000},frames:[{
+      id:9,name:'Calibration sample',x:rand(900),y:rand(900),width:12000,height:12000,art:'orbit',
+      pins:[{x:rand(12001),y:rand(12001)},{x:rand(12001),y:rand(12001)}]
+    }]};
+    const [a,b]=source.frames[0].pins;
+    if(a.x===b.x&&a.y===b.y)b.x=(b.x+1)%12001;
+    const dx=Math.abs(b.x-a.x),dy=Math.abs(b.y-a.y),paper=i%2?'a4':'letter';
+    const [w,h]=paper==='a4'?[2100,2970]:[2159,2794];
+    const expected=Math.min(possible(w,h,dx,dy),possible(h,w,dx,dy));
+    const t=C.template(source,9,paper);
+    if(expected===Infinity){large++;assert.equal(t.state,'too-large');continue;}
+    assert.equal(t.count,expected);
+    if(t.cols>1)wide++;if(t.rows>1)tall++;if(t.cols>1&&t.rows>1)both++;
+    assert.equal(t.sheets.length,t.cols*t.rows);
+    assert.equal(t.marks[1].x-t.marks[0].x,b.x-a.x);
+    assert.equal(t.marks[1].y-t.marks[0].y,b.y-a.y);
+    const placed=new Set(),align=new Map();
+    for(const q of t.sheets){
+      assert.equal(q.number,q.row*t.cols+q.col+1);
+      for(const m of q.marks){
+        placed.add(m.label);
+        const actual=t.marks.find(g=>g.label===m.label);
+        assert.equal(q.x+m.x-t.xMargin,actual.x);
+        assert.equal(q.y+m.y-t.yStart,actual.y);
+      }
+      for(const g of q.guides){
+        assert.ok(g.x>=t.xMargin && g.x<t.xMargin+t.tw && g.y>=t.yStart && g.y<t.yStart+t.th);
+        const key=[g.label,q.x+g.x-t.xMargin,q.y+g.y-t.yStart].join('|');
+        align.set(key,(align.get(key)||0)+1);
+      }
+    }
+    assert.deepEqual([...placed].sort(),['1A','1B']);
+    assert.equal(align.size,2*((t.cols-1)*t.rows+(t.rows-1)*t.cols));
+    for(const repeat of align.values())assert.equal(repeat,2);
+  }
+  assert.ok(wide>100&&tall>100&&both>100&&large>0);
+});

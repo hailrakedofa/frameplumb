@@ -84,7 +84,7 @@
       note='Resolve the layout warnings before exporting.<ul>'+errors+'</ul>';
     }
     if(warning.innerHTML!==note) warning.innerHTML=note;
-    el('export').disabled=!report.ready;
+    el('export').disabled=el('hook-open').disabled=!report.ready;
     el('rows').innerHTML=report.marks.map(m=>'<tr'+(m.ready?'':' data-bad')+'><td><span class="mark-id">'+m.label+'</span></td><td>'+esc(m.name)+'</td><td>'+esc(N(m.left))+' '+unit+'</td><td>'+esc(N(m.floor))+' '+unit+'</td></tr>').join('');
     el('wall-size').textContent=N(plan.wall.width)+' × '+N(plan.wall.height)+' '+unit;
     el('board-note').textContent=view==='blueprint'?'Crosshairs locate the measured hanging points.':'Drag a frame or use the position controls.';
@@ -219,6 +219,76 @@
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
   }
   el('export').addEventListener('click',()=>{try{download('Frameplumb-marks.csv','text/csv;charset=utf-8','\ufeff'+C.csv(plan,unit));tell('Hanging mark list downloaded.');}catch(err){tell(err.message);}});
+  const hookDialog=el('hook-dialog'), hookPaper=el('hook-paper'), hookFrame=el('hook-frame'), hookMap=el('hook-map');
+  const mm=value=>value/10;
+  const paperName=result=>(result.paper==='a4'?'A4':'US Letter')+' '+(result.w>result.h?'landscape':'portrait');
+  const hookOrigins=m=>N(m.left)+' '+unit+' from wall left · '+N(m.floor)+' '+unit+' above floor';
+  function refreshTemplate() {
+    const t=C.template(plan,+hookFrame.value,hookPaper.value), out=el('hook-result'), ready=t.state==='ready';
+    hookMap.toggleAttribute('hidden',!ready);
+    el('hook-print').disabled=!ready;
+    if(!ready){
+      out.textContent=t.state==='too-large'?'This span needs '+t.count+' sheets, above the '+C.TILE_MAX+'-sheet limit. Use the wall coordinates in the mark list instead.':'Resolve layout warnings before printing a template.';
+      hookMap.replaceChildren();
+      return;
+    }
+    const a=t.marks[0], multi=t.marks.length===2;
+    out.innerHTML='<p class="hook-status"><strong>'+t.count+' '+(t.count===1?'sheet':'sheets')+' · '+paperName(t)+'</strong> · '+(multi?esc(N(t.spanX)+' '+unit+' horizontal × '+N(t.spanY)+' '+unit+' vertical'):'One hanging point')+'</p><p class="hook-origin">Start at <b>'+a.label+'</b>: '+esc(hookOrigins(a))+'</p>';
+    const w=mm(t.overallW),h=mm(t.overallH), n=Math.max(w,h)/45, p=n*2;
+    hookMap.setAttribute('viewBox',[-p,-p,w+2*p,h+2*p].join(' '));
+    const rects=t.sheets.map(q=>'<rect x="'+mm(q.x)+'" y="'+mm(q.y)+'" width="'+mm(t.tw)+'" height="'+mm(t.th)+'" rx="'+n*.25+'" fill="#fffbf4" fill-opacity=".48" stroke="#526353" stroke-width="'+n*.12+'"/><text x="'+mm(q.x+t.tw/2)+'" y="'+mm(q.y+t.th/2)+'" text-anchor="middle" fill="#455a49" font-size="'+n*1.5+'">'+q.number+'</text>').join('');
+    const dots=t.marks.map(m=>'<circle cx="'+mm(m.x)+'" cy="'+mm(m.y)+'" r="'+n*.34+'" fill="#9d432f"/><text x="'+(mm(m.x)+n*.6)+'" y="'+(mm(m.y)-n*.45)+'" text-anchor="'+(m.x>t.overallW*.75?'end':'start')+'" fill="#863e2d" font-size="'+n+'">'+m.label+'</text>').join('');
+    hookMap.innerHTML='<g font-family="ui-monospace, monospace">'+rects+'<path stroke="#9d432f" stroke-width="'+n*.12+'" stroke-dasharray="'+n*.48+' '+n*.36+'" d="M0 '+mm(a.y)+'H'+w+'"/>'+dots+'</g>';
+  }
+  function printSheet(t,q) {
+    const w=mm(t.w),h=mm(t.h),x0=mm(t.xMargin),y0=mm(t.yStart),tw=mm(t.tw),th=mm(t.th),a=t.marks[0];
+    const lineY=y0+mm(a.y-q.y);
+    const edge='<rect x="'+x0+'" y="'+y0+'" width="'+tw+'" height="'+th+'" fill="none" stroke="#969696" stroke-width=".17" stroke-dasharray="2 1.4"/>';
+    const level=lineY>=y0&&lineY<=y0+th?'<path d="M'+x0+' '+lineY+'H'+(x0+tw)+'" stroke="#606060" stroke-width=".22" stroke-dasharray="2 1.5"/>':'';
+    const hooks=q.marks.map(m=>{
+      const x=mm(m.x),y=mm(m.y),side=x>x0+tw-20?-1:1;
+      return '<g data-label="'+m.label+'" transform="translate('+x+' '+y+')"><path d="M-4 0H4M0 -4V4" stroke="#161616" stroke-width=".32"/><circle r="2.4" fill="none" stroke="#161616" stroke-width=".23"/><text x="'+(side*5.2)+'" y="-2.6" text-anchor="'+(side<0?'end':'start')+'" font-size="3.2" font-weight="700">'+m.label+'</text></g>';
+    }).join('');
+    const guides=q.guides.map(g=>{
+      const x=mm(g.x),y=mm(g.y),side=x>x0+tw/2?-1:1;
+      return '<g transform="translate('+x+' '+y+')"><path d="M0 -2.2L2.2 0 0 2.2 -2.2 0Z M-1 0H1M0 -1V1" fill="none" stroke="#464646" stroke-width=".27"/><text font-size="2.45" x="'+(side*3.2)+'" y=".82" text-anchor="'+(side<0?'end':'start')+'">'+g.label+'</text></g>';
+    }).join('');
+    const next=t.count>1?'Match labeled diamonds across overlaps. Trim one paper edge or hold both sheets up to a light.':'Place the crosshair on the measured wall mark and keep the dashed line level.';
+    return '<div class="hook-sheet"><svg xmlns="http://www.w3.org/2000/svg" width="'+w+'mm" height="'+h+'mm" viewBox="0 0 '+w+' '+h+'"><g font-family="Arial, sans-serif" fill="#181818">'+
+      '<text x="'+x0+'" y="12" font-size="2.75">FRAMEPLUMB  /  ACTUAL SIZE  /  TOP EDGE ↑</text>'+
+      '<text x="'+(w-x0)+'" y="12" text-anchor="end" font-size="3.3">Sheet '+q.number+' / '+t.count+' · '+paperName(t)+'</text>'+
+      '<text x="'+x0+'" y="18" font-weight="700" font-size="4.0"'+(Array.from(t.name).length*4.2>tw?' textLength="'+tw+'" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(t.name)+'</text>'+
+      '<text x="'+x0+'" y="23" font-size="3.15">Start at '+a.label+': '+esc(hookOrigins(a))+'</text>'+edge+level+guides+hooks+
+      '<text x="'+x0+'" y="'+(h-23)+'" font-size="2.7">'+next+'</text>'+
+      '<path d="M'+x0+' '+(h-12)+'V'+(h-17)+'H'+(x0+100)+'V'+(h-12)+'" fill="none" stroke="#161616" stroke-width=".28"/>'+
+      '<text x="'+x0+'" y="'+(h-7)+'" font-size="2.8">100 mm check line · Do not use a scaled print.</text></g></svg></div>';
+  }
+  function clearPrint(){
+    document.body.removeAttribute('data-hook-print');
+    el('hook-sheets').replaceChildren();
+    el('hook-page-size').textContent='';
+  }
+  window.addEventListener('afterprint',clearPrint);
+  el('hook-open').addEventListener('click',()=>{
+    if(!C.inspect(plan).ready)return;
+    hookFrame.replaceChildren(...plan.frames.map((f,i)=>new Option((i+1)+'. '+f.name,f.id)));
+    hookFrame.value=String(selected??plan.frames[0]?.id);
+    refreshTemplate();
+    hookDialog.showModal();
+    hookFrame.focus();
+  });
+  hookFrame.addEventListener('change',refreshTemplate);
+  hookPaper.addEventListener('change',refreshTemplate);
+  el('hook-print').addEventListener('click',()=>{
+    const t=C.template(plan,+hookFrame.value,hookPaper.value);
+    if(t.state!=='ready')return;
+    el('hook-sheets').innerHTML=t.sheets.map(q=>printSheet(t,q)).join('');
+    // Sub-millimetre height slack keeps roundoff at the page edge from adding blank sheets.
+    el('hook-page-size').textContent='@page frameplumb-template{size:'+mm(t.w)+'mm '+mm(t.h)+'mm;margin:0}'+
+      '.hook-sheet{width:'+mm(t.w)+'mm;height:'+(mm(t.h)-.8)+'mm}';
+    document.body.setAttribute('data-hook-print','');
+    try{window.print();}catch{clearPrint();tell('The browser could not open print preview.');}
+  });
   el('save').addEventListener('click',()=>{download('Frameplumb-plan.json','application/json',JSON.stringify(plan,null,2)+'\n');dirty=false;tell('Plan downloaded.');});
   function replace(p,msg){plan=p;selected=p.frames.length?p.frames[0].id:null;dirty=false;full();tell(msg);}
   function allowReplace(){return !dirty||window.confirm('Replace the current plan? Save it first if you want to keep your changes.');}

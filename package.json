@@ -1,1 +1,1 @@
-{"name":"frameplumb","version":"1.0.0","private":true,"type":"commonjs","scripts":{"build":"node build.cjs","test":"node --test tests/core.test.cjs","test:browser":"node tests/browser.cjs"},"devDependencies":{"axe-core":"4.11.1","playwright":"1.61.1"}}
+{"name":"frameplumb","version":"1.0.0","private":true,"type":"commonjs","scripts":{"build":"node build.cjs","test":"node --test tests/core.test.cjs","test:browser":"node tests/browser.cjs","test:templates":"node tests/templates.cjs"},"devDependencies":{"axe-core":"4.11.1","playwright":"1.61.1"}}
