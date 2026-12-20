@@ -106,3 +106,33 @@ footer span:first-child{letter-spacing:.18em;font-weight:760}
 @media(max-width:365px){.mast-inner,main,footer{width:calc(100% - 22px)}.brand{font-size:24px}.head-link{font-size:10px}.board-top,.marks-head{padding:11px}.segment button{padding-inline:7px}.board-foot span:first-child{max-width:57%}.marks-head{align-items:start}.marks-head .small-primary{white-space:normal;max-width:104px}th,td{padding-inline:7px}th:first-child,td:first-child{padding-left:9px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 @media print{.mast,.intro,.control,.board,.how,footer,#export,.marks .eyebrow{display:none!important}main{width:100%}.workspace{display:none}.marks{border:0;box-shadow:none}.marks-head{padding-left:0}}
+
+/* Paper transfer tools. Keep the default printed coordinate list unchanged. */
+.transfer-actions{display:flex;justify-content:flex-end;align-items:stretch;flex-wrap:wrap;gap:7px}
+.small-primary.secondary{background:#fbf7ee;color:#3b5142;border-color:#8b9687}
+.small-primary.secondary:hover:not(:disabled){background:#e7eddf}
+#hook-dialog{width:min(660px,calc(100% - 24px));max-width:none;max-height:min(90dvh,760px);padding:0;border:1px solid #788674;border-radius:10px;background:var(--white);color:var(--ink);box-shadow:0 28px 64px #15281e4a}
+#hook-dialog::backdrop{background:#17281fb3}
+.hook-inner{padding:clamp(14px,4vw,26px);display:grid;gap:12px}
+.hook-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.hook-head h2{margin-top:5px;font-size:clamp(25px,5vw,36px)}
+.hook-inner>p,.hook-notes{color:#465649;font-size:13px}
+.hook-fields{margin:0}
+.hook-fields select{min-height:38px}
+#hook-result{color:#405546;font-size:13px;overflow-wrap:anywhere}
+.hook-origin{font-family:var(--mono);font-size:11px;margin-top:3px}
+#hook-map{display:block;width:100%;height:clamp(90px,17vh,154px);background:#e8e9dd;border:1px solid #aab4a2;border-radius:6px}
+.hook-notes ol{padding-left:20px;margin:0}
+.hook-notes li+li{margin-top:5px}
+.hook-actions{position:sticky;bottom:-1px;background:var(--white);padding:8px 0 2px}
+#hook-sheets{display:none}
+@media(max-width:470px){.marks-head{align-items:flex-start}.transfer-actions{flex-direction:column}.transfer-actions button{min-width:98px}.hook-head h2{letter-spacing:-.045em}}
+@media print{
+  #hook-dialog,.transfer-actions{display:none!important}
+  body[data-hook-print]{background:#fff}
+  body[data-hook-print]>*:not(#hook-sheets){display:none!important}
+  body[data-hook-print] #hook-sheets{display:block}
+  .hook-sheet{page:frameplumb-template;break-inside:avoid;overflow:hidden}
+  .hook-sheet:not(:last-child){break-after:page}
+  .hook-sheet svg{display:block}
+}

@@ -37,7 +37,7 @@
     </aside>
   </div>
   <section class="marks" aria-labelledby="marks-title">
-    <div class="marks-head"><div><div class="eyebrow"><i></i> 04 / TRANSFER</div><h2 id="marks-title">Hanging marks</h2><p>Measure from the wall’s left edge and up from the floor.</p></div><button type="button" id="export" class="small-primary">Download mark list <span aria-hidden="true">↓</span></button></div>
+    <div class="marks-head"><div><div class="eyebrow"><i></i> 04 / TRANSFER</div><h2 id="marks-title">Hanging marks</h2><p>Measure from the wall’s left edge and up from the floor.</p></div><div class="transfer-actions"><button type="button" id="hook-open" class="small-primary">Hook templates</button><button type="button" id="export" class="small-primary secondary">Download mark list <span aria-hidden="true">↓</span></button></div></div>
     <div id="warning" role="status"></div>
     <div class="table-wrap"><table><caption class="visually-hidden">Calculated hanging points and wall coordinates</caption><thead><tr><th scope="col">Mark</th><th scope="col">Frame</th><th scope="col">From left</th><th scope="col">Above floor</th></tr></thead><tbody id="rows"></tbody></table></div>
   </section>
@@ -45,6 +45,25 @@
   <section id="how" class="how" aria-labelledby="how-title"><div><div class="eyebrow"><i></i> FIELD NOTES</div><h2 id="how-title">Measure twice.</h2></div><ol><li><strong>Define the wall.</strong> Use the same left edge and finished floor when taking every measurement.</li><li><strong>Measure the back.</strong> Use each frame’s actual hanging points, not its center. With a wire, measure it under tension.</li><li><strong>Mark before drilling.</strong> Tape up paper outlines to check the fit. Check the wall, wiring, and hardware separately; this tool only calculates layout geometry.</li></ol></section>
 </main>
 <footer><span>FRAMEPLUMB</span><span>Private by design. No uploads, accounts or external requests.</span></footer>
+<dialog id="hook-dialog" aria-labelledby="hook-title">
+  <div class="hook-inner">
+    <div class="hook-head"><div><div class="eyebrow"><i></i> 05 / PAPER TRANSFER</div><h2 id="hook-title">Actual-size hook template</h2></div><form method="dialog"><button type="submit" class="small-primary secondary">Close</button></form></div>
+    <p>Print one frame’s hanging points at full size, even when the hooks are at different heights.</p>
+    <div class="fields grid-two hook-fields"><label>Frame<select id="hook-frame"></select></label><label>Paper<select id="hook-paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label></div>
+    <div id="hook-result" aria-live="polite"></div>
+    <svg id="hook-map" role="img" aria-label="Sheet layout preview, not at actual size"></svg>
+    <div class="hook-notes">
+      <ol>
+        <li>In the print dialog, match the listed paper and orientation. Choose <b>100% or Actual size</b>, not Fit, and disable headers and footers. Measure the printed <b>100 mm line</b> before using the sheets.</li>
+        <li>If there are several sheets, overlap them and match the labeled registration targets. Align both targets on each seam before taping.</li>
+        <li>Measure the first hook’s position on the wall. Align the matching crosshair to it and keep the printed horizontal line level. Check the marks and wall separately before drilling.</li>
+      </ol>
+    </div>
+    <div class="hook-actions"><button id="hook-print" type="button" class="small-primary">Print / Save PDF</button></div>
+  </div>
+</dialog>
+<style id="hook-page-size"></style>
+<div id="hook-sheets" aria-hidden="true"></div>
 <script>/* APP_CORE */</script>
 <script>/* APP_UI */</script>
 </body>
