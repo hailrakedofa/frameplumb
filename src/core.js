@@ -85,5 +85,52 @@
     return [headers.join(','), ...result.marks.map(m=>[m.label,m.name,unit,
       formatLength(m.left,unit),formatLength(m.floor,unit),formatLength(m.top,unit)].map(field).join(','))].join('\r\n')+'\r\n';
   }
-  return {ART,LIMIT,copy,parseLength,formatLength,demo,normalize,overlaps,inspect,csv};
+  const PAPERS=Object.freeze({a4:Object.freeze([2100,2970]),letter:Object.freeze([2159,2794])});
+  const TILE_OVERLAP=200, TILE_MAX=12, X_MARGIN=100, Y_START=280, Y_END=300, ANCHOR_PAD=100;
+  function template(plan,frameId,paper) {
+    const paperSize=PAPERS[paper];
+    if(!Object.hasOwn(PAPERS,paper)) throw new Error('Choose A4 or US Letter.');
+    const f=plan.frames.find(x=>x.id===frameId);
+    if(!f) return {state:'no-frame'};
+    const report=inspect(plan);
+    if(!report.ready) return {state:'warnings'};
+    const hooks=report.marks.filter(m=>m.frame===frameId);
+    const xLow=Math.min(...hooks.map(m=>m.left)),xHigh=Math.max(...hooks.map(m=>m.left));
+    const yLow=Math.min(...hooks.map(m=>m.top)),yHigh=Math.max(...hooks.map(m=>m.top));
+    const spanX=xHigh-xLow,spanY=yHigh-yLow;
+    function fit(w,h) {
+      const tw=w-2*X_MARGIN,th=h-Y_START-Y_END;
+      const sx=tw-TILE_OVERLAP,sy=th-TILE_OVERLAP;
+      const cols=Math.max(1,Math.ceil((spanX+2*ANCHOR_PAD-TILE_OVERLAP)/sx));
+      const rows=Math.max(1,Math.ceil((spanY+2*ANCHOR_PAD-TILE_OVERLAP)/sy));
+      return {w,h,tw,th,sx,sy,cols,rows,count:cols*rows};
+    }
+    const portrait=fit(...paperSize),landscape=fit(paperSize[1],paperSize[0]);
+    // Minimize sheets; on a multi-sheet tie, minimize the assembled paper footprint.
+    const size=t=>(t.tw+(t.cols-1)*t.sx)*(t.th+(t.rows-1)*t.sy);
+    const layout=portrait.count<landscape.count || (portrait.count===landscape.count &&
+      (portrait.count===1 || size(portrait)<=size(landscape)))?portrait:landscape;
+    const {w,h,tw,th,sx,sy,cols,rows,count}=layout;
+    if(count>TILE_MAX) return {state:'too-large',count};
+    const overallW=tw+(cols-1)*sx,overallH=th+(rows-1)*sy;
+    const ox=xLow-Math.floor((overallW-spanX)/2),oy=yLow-Math.floor((overallH-spanY)/2);
+    const marks=hooks.map(m=>({...m,x:m.left-ox,y:m.top-oy}));
+    const sheets=[];
+    for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+      const x=sx*col,y=sy*row;
+      const local=marks.filter(m=>m.x-x>=50&&m.x-x<=tw-50&&m.y-y>=50&&m.y-y<=th-50)
+        .map(m=>({label:m.label,x:m.x-x+X_MARGIN,y:m.y-y+Y_START}));
+      // Same cross positions on both neighbouring sheets; keep them a fixed distance from the tile corners.
+      const guides=[];
+      const addX=(xx,seam)=>{for(const yy of [280,th-280]) guides.push({x:xx+X_MARGIN,y:yy+Y_START,label:'X'+seam+'.'+(row+1),axis:'x'});};
+      const addY=(yy,seam)=>{for(const xx of [280,tw-280]) guides.push({x:xx+X_MARGIN,y:yy+Y_START,label:'Y'+seam+'.'+(col+1),axis:'y'});};
+      if(col>0) addX(TILE_OVERLAP/2,col);
+      if(col+1<cols) addX(tw-TILE_OVERLAP/2,col+1);
+      if(row>0) addY(TILE_OVERLAP/2,row);
+      if(row+1<rows) addY(th-TILE_OVERLAP/2,row+1);
+      sheets.push({number:sheets.length+1,row,col,x,y,marks:local,guides});
+    }
+    return {state:'ready',paper,name:f.name,spanX,spanY,overallW,overallH,marks,sheets,xMargin:X_MARGIN,yStart:Y_START,...layout};
+  }
+  return {ART,LIMIT,copy,parseLength,formatLength,demo,normalize,overlaps,inspect,csv,PAPERS,TILE_OVERLAP,TILE_MAX,template};
 });
